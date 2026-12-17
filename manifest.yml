@@ -1,0 +1,58 @@
+# Decision Drift Detector — Forge app manifest
+#
+# Watches Confluence decision pages linked to Jira issues and flags
+# issues whose decision has changed since the baseline was saved.
+
+modules:
+  jira:issuePanel:
+    - key: drift-detector-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Drift
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  macro:
+    - key: drift-detector-macro
+      resource: macro
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Drift Summary
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: page-sync
+      handler: index.pageSync
+  trigger:
+    - key: page-updated-trigger
+      function: page-sync
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: macro
+    path: src/frontend/macro.jsx
+permissions:
+  scopes:
+    # Jira: read the issue and its links to find linked decision pages.
+    - read:jira-work
+    # Confluence: read decision pages. Reads run as the viewing user
+    # (with app-level fallbacks), so page permissions are always
+    # respected — the app never sees a page the viewer cannot.
+    - read:confluence-content.summary
+    - read:page:confluence
+    - search:confluence
+    # Forge storage: baselines and last-seen page records, kept inside
+    # the Atlassian tenant.
+    - storage:app
+    # Teamwork Graph: attempted first for linked-page lookup, with a
+    # REST fallback that produces the same verdicts.
+    - read:graph:issue:jira
+    - read:graph:page:confluence
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/27fa02a7-c807-4135-b2a5-73d4b46a5295
